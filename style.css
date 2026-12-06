@@ -1,0 +1,160 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #f1f6fb;
+  color: #263238;
+}
+
+header {
+  background: #2878b9;
+  color: white;
+  text-align: center;
+  padding: 22px 15px;
+}
+
+header h1 {
+  margin: 0 0 15px;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nav-button {
+  color: white;
+  text-decoration: none;
+  padding: 10px 18px;
+  border: 1px solid white;
+  border-radius: 8px;
+}
+
+.nav-button:hover,
+.nav-button.current {
+  background: white;
+  color: #2878b9;
+}
+
+main {
+  width: min(700px, 92%);
+  margin: 25px auto;
+}
+
+.card {
+  background: white;
+  padding: 22px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #00000012;
+}
+
+h2 {
+  margin-top: 0;
+  color: #245b85;
+}
+
+label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: bold;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #b8c7d3;
+  border-radius: 7px;
+  font-size: 16px;
+  font-family: inherit;
+}
+
+button {
+  border: none;
+  border-radius: 7px;
+  padding: 11px 16px;
+  margin-top: 12px;
+  background: #2878b9;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+.file-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.file-buttons button {
+  flex: 1;
+  min-width: 180px;
+}
+
+.save-button {
+  background: #21865b;
+}
+
+.load-button {
+  background: #6b65a8;
+}
+
+.message {
+  min-height: 1.4em;
+  margin-bottom: 0;
+  color: #2878b9;
+}
+
+.word-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e1e7ec;
+}
+
+.word-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.word-info strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.word-info span {
+  color: #52616b;
+}
+
+.delete-button {
+  flex-shrink: 0;
+  background: #d94b4b;
+  margin-top: 0;
+}
+
+.empty-message {
+  color: #71808b;
+}
+
+@media (max-width: 480px) {
+  .word-item {
+    align-items: flex-start;
+  }
+
+  .file-buttons {
+    flex-direction: column;
+  }
+}

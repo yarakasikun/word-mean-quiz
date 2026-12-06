@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>単語クイズ</title>
+  <link rel="stylesheet" href="quiz.css">
+  <script src="quiz.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>単語クイズ</h1>
+    <nav>
+      <a href="index.html" class="nav-button">単語帳へ戻る</a>
+      <a href="quiz.html" class="nav-button current">クイズ</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>クイズの出題形式</h2>
+      <p id="statusMessage">単語帳を読み込んでいます。</p>
+
+      <button id="wordToMeaningButton">
+        単語から意味を答える
+      </button>
+
+      <button id="meaningToWordButton">
+        意味から単語を答える
+      </button>
+
+      <button id="retryButton" disabled>
+        間違えた問題に再挑戦
+      </button>
+    </section>
+
+    <section id="quizArea" class="card hidden">
+      <p id="modeLabel"></p>
+      <p id="progress"></p>
+
+      <div class="question-box">
+        <h2 id="question"></h2>
+      </div>
+
+      <p id="answerInstruction"></p>
+
+      <label for="answerInput">答えを入力してください</label>
+      <textarea
+        id="answerInput"
+        rows="3"
+        placeholder="ここに答えを入力"
+      ></textarea>
+
+      <button id="checkButton">答え合わせ</button>
+
+      <p id="feedback" aria-live="polite"></p>
+
+      <button id="nextButton" class="hidden">
+        次の問題
+      </button>
+    </section>
+
+    <section id="resultArea" class="card hidden">
+      <h2>クイズ結果</h2>
+
+      <p id="resultMode"></p>
+      <p id="score"></p>
+      <p id="accuracy"></p>
+      <p id="missedCount"></p>
+
+      <button id="restartButton">
+        同じ形式でもう一度挑戦
+      </button>
+
+      <button id="homeButton">
+        出題形式の選択に戻る
+      </button>
+
+      <a href="index.html" class="back-link">
+        単語帳に戻る
+      </a>
+    </section>
+  </main>
+</body>
+</html>

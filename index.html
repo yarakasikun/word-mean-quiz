@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>単語暗記サイト</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>単語帳（登録、保存）</h1>
+    <nav>
+      <a href="index.html" class="nav-button current">単語帳</a>
+      <a href="quiz.html" class="nav-button">クイズへ進む</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>単語を登録する</h2>
+      <label for="wordInput">単語</label>
+      <input id="wordInput" type="text" placeholder="例：apple">
+
+      <label for="meaningInput">意味（複数ある場合は「、」で区切る）</label>
+      <textarea id="meaningInput" rows="3" placeholder="例：りんご、アップル"></textarea>
+
+      <button id="addButton">単語を登録</button>
+      <p id="registerMessage" class="message" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>単語帳の保存・読み込み</h2>
+      <p>登録した単語をJSONファイルとして保存できます。</p>
+      <div class="file-buttons">
+        <button id="exportButton" class="save-button">JSONファイルに保存</button>
+        <button id="importButton" class="load-button">JSONファイルを読み込む</button>
+      </div>
+      <input id="fileInput" type="file" accept=".json,application/json" hidden>
+      <p id="fileMessage" class="message" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>登録した単語</h2>
+      <p>登録数：<strong id="wordCount">0</strong>語</p>
+      <div id="wordList"></div>
+    </section>
+  </main>
+</body>
+</html>
