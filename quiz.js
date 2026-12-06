@@ -4,8 +4,8 @@
 document.addEventListener("DOMContentLoaded", () => {
   const $ = id => document.getElementById(id);
 
+  // HTMLの要素
   const statusMessage = $("statusMessage");
-
   const wordToMeaningButton = $("wordToMeaningButton");
   const meaningToWordButton = $("meaningToWordButton");
   const retryButton = $("retryButton");
@@ -28,8 +28,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const restartButton = $("restartButton");
   const homeButton = $("homeButton");
 
+  // 設定
   const STORAGE_KEY = "wordQuizData";
+  const MAX_WORD_LENGTH = 100;
+  const MAX_MEANING_LENGTH = 300;
+  const MAX_MEANINGS = 20;
+  const MAX_WORDS = 5000;
 
+  // クイズの状態
   let words = [];
   let quizWords = [];
   let missedWords = [];
@@ -37,17 +43,27 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentIndex = 0;
   let correctCount = 0;
   let answered = false;
-
-  // 現在の出題方向
   let currentMode = "wordToMeaning";
 
-  // 単語データを整える
+  // 単語データを検査する
   function normalizeWordData(item) {
-    if (!item || typeof item !== "object") {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
       return null;
     }
 
-    const word = String(item.word ?? "").trim();
+    if (typeof item.word !== "string") {
+      return null;
+    }
+
+    const word = item.word.trim();
+
+    if (!word || word.length > MAX_WORD_LENGTH) {
+      return null;
+    }
 
     let meanings = [];
 
@@ -55,23 +71,35 @@ document.addEventListener("DOMContentLoaded", () => {
       meanings = item.meanings;
     } else if (typeof item.meaning === "string") {
       meanings = item.meaning.split(/[、,，]/);
-    }
-
-    meanings = meanings
-      .filter(value => typeof value === "string")
-      .map(value => value.trim())
-      .filter(value => value !== "");
-
-    meanings = [...new Set(meanings)];
-
-    if (!word || meanings.length === 0) {
+    } else {
       return null;
     }
 
-    return {
-      word,
-      meanings
-    };
+    if (
+      meanings.length === 0 ||
+      meanings.length > MAX_MEANINGS ||
+      meanings.some(value => typeof value !== "string")
+    ) {
+      return null;
+    }
+
+    meanings = meanings.map(value => value.trim());
+
+    if (
+      meanings.some(value =>
+        !value || value.length > MAX_MEANING_LENGTH
+      )
+    ) {
+      return null;
+    }
+
+    meanings = [...new Set(meanings)];
+
+    if (meanings.length === 0) {
+      return null;
+    }
+
+    return { word, meanings };
   }
 
   // 単語帳を読み込む
@@ -79,29 +107,46 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
 
-      if (saved) {
+      if (!saved) {
+        words = [];
+      } else {
         const data = JSON.parse(saved);
 
-        if (Array.isArray(data)) {
-          words = data
-            .map(normalizeWordData)
-            .filter(Boolean);
-        } else {
-          words = [];
+        if (!Array.isArray(data) || data.length > MAX_WORDS) {
+          throw new Error("保存データの形式が正しくありません。");
         }
-      } else {
-        words = [];
+
+        const normalized = data.map(normalizeWordData);
+
+        if (normalized.some(item => item === null)) {
+          throw new Error("不正な単語データがあります。");
+        }
+
+        const names = normalized.map(item => item.word);
+
+        if (new Set(names).size !== names.length) {
+          throw new Error("重複した単語があります。");
+        }
+
+        words = normalized;
       }
+
+      statusMessage.textContent =
+        `登録されている単語は ${words.length} 語です。`;
+
     } catch (error) {
-      console.error(error);
+      console.error("単語帳の読み込みエラー:", error);
+
       words = [];
+
+      statusMessage.textContent =
+        "単語帳を読み込めませんでした。単語帳の保存データを確認してください。";
     }
 
-    statusMessage.textContent =
-      `登録されている単語は ${words.length} 語です。`;
+    const hasWords = words.length > 0;
 
-    wordToMeaningButton.disabled = words.length === 0;
-    meaningToWordButton.disabled = words.length === 0;
+    wordToMeaningButton.disabled = !hasWords;
+    meaningToWordButton.disabled = !hasWords;
     retryButton.disabled = true;
   }
 
@@ -119,48 +164,33 @@ document.addEventListener("DOMContentLoaded", () => {
     return result;
   }
 
-  // 単語から意味を答えるクイズ
-  function startWordToMeaning() {
-    currentMode = "wordToMeaning";
-    startRandomQuiz();
-  }
+  // クイズを開始する
+  function startQuiz(mode, retryOnly = false) {
+    currentMode = mode;
 
-  // 意味から単語を答えるクイズ
-  function startMeaningToWord() {
-    currentMode = "meaningToWord";
-    startRandomQuiz();
-  }
+    const sourceWords = retryOnly ? missedWords : words;
 
-  // ランダムクイズを開始
-  function startRandomQuiz() {
-    loadWords();
-
-    if (words.length === 0) {
+    if (sourceWords.length === 0) {
       statusMessage.textContent =
-        "先に単語帳に単語を登録してください。";
+        "出題できる単語がありません。";
       return;
     }
 
-    quizWords = shuffle(words);
-    startQuiz();
-  }
-
-  // クイズ開始
-  function startQuiz() {
-    if (quizWords.length === 0) return;
+    quizWords = shuffle(sourceWords);
 
     currentIndex = 0;
     correctCount = 0;
     missedWords = [];
     answered = false;
 
-    resultArea.classList.add("hidden");
+    // ここが重要：hiddenクラスを外して表示する
     quizArea.classList.remove("hidden");
+    resultArea.classList.add("hidden");
 
     showQuestion();
   }
 
-  // 問題を表示
+  // 問題を表示する
   function showQuestion() {
     const item = quizWords[currentIndex];
 
@@ -182,6 +212,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     checkButton.disabled = false;
     checkButton.classList.remove("hidden");
+
+    // 次の問題ボタンは最初は隠す
     nextButton.classList.add("hidden");
 
     if (currentMode === "wordToMeaning") {
@@ -211,12 +243,33 @@ document.addEventListener("DOMContentLoaded", () => {
     answerInput.focus();
   }
 
-  // 答えの表記を統一
+  // 答えの表記を統一する
   function normalizeAnswer(value) {
     return value
       .trim()
       .toLowerCase()
       .replace(/\s+/g, " ");
+  }
+
+  // 意味の回答を判定する
+  function checkMeaningAnswer(input, meanings) {
+    const userAnswers = input
+      .split(/[、,，]/)
+      .map(normalizeAnswer)
+      .filter(value => value !== "");
+
+    const correctAnswers =
+      meanings.map(normalizeAnswer);
+
+    const uniqueAnswers = [...new Set(userAnswers)];
+
+    return (
+      userAnswers.length === correctAnswers.length &&
+      uniqueAnswers.length === userAnswers.length &&
+      correctAnswers.every(answer =>
+        uniqueAnswers.includes(answer)
+      )
+    );
   }
 
   // 答え合わせ
@@ -225,36 +278,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const item = quizWords[currentIndex];
 
-    const userAnswers = answerInput.value
-      .split(/[、,，]/)
-      .map(normalizeAnswer)
-      .filter(value => value !== "");
+    const answer = answerInput.value.trim();
+
+    if (!answer) {
+      feedback.textContent = "答えを入力してください。";
+      return;
+    }
 
     let isCorrect = false;
 
     if (currentMode === "wordToMeaning") {
-      // 意味をすべて答える
-      const correctAnswers =
-        item.meanings.map(normalizeAnswer);
-
-      const uniqueUserAnswers =
-        [...new Set(userAnswers)];
-
-      isCorrect =
-        userAnswers.length === correctAnswers.length &&
-        uniqueUserAnswers.length === userAnswers.length &&
-        correctAnswers.every(answer =>
-          uniqueUserAnswers.includes(answer)
-        );
+      isCorrect = checkMeaningAnswer(
+        answer,
+        item.meanings
+      );
 
     } else {
-      // 単語を答える
       isCorrect =
-        userAnswers.length === 1 &&
-        userAnswers[0] === normalizeAnswer(item.word);
+        normalizeAnswer(answer) ===
+        normalizeAnswer(item.word);
     }
 
     answered = true;
+
     answerInput.disabled = true;
     checkButton.disabled = true;
 
@@ -292,6 +338,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 次の問題
   function nextQuestion() {
+    if (!answered) return;
+
     currentIndex++;
 
     if (currentIndex >= quizWords.length) {
@@ -339,28 +387,30 @@ document.addEventListener("DOMContentLoaded", () => {
   function retryMissedQuestions() {
     if (missedWords.length === 0) return;
 
-    quizWords = shuffle(missedWords);
-    startQuiz();
+    startQuiz(currentMode, true);
+  }
+
+  // 最初から同じ形式で再挑戦
+  function restartQuiz() {
+    startQuiz(currentMode);
   }
 
   // 出題形式の選択に戻る
   function returnHome() {
     quizArea.classList.add("hidden");
     resultArea.classList.add("hidden");
-    statusMessage.textContent =
-      `登録されている単語は ${words.length} 語です。`;
+
+    loadWords();
   }
 
   // ボタンの設定
-  wordToMeaningButton.addEventListener(
-    "click",
-    startWordToMeaning
-  );
+  wordToMeaningButton.addEventListener("click", () => {
+    startQuiz("wordToMeaning");
+  });
 
-  meaningToWordButton.addEventListener(
-    "click",
-    startMeaningToWord
-  );
+  meaningToWordButton.addEventListener("click", () => {
+    startQuiz("meaningToWord");
+  });
 
   retryButton.addEventListener(
     "click",
@@ -379,7 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   restartButton.addEventListener(
     "click",
-    startRandomQuiz
+    restartQuiz
   );
 
   homeButton.addEventListener(
@@ -387,6 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
     returnHome
   );
 
+  // Enterキーでも回答できる
   answerInput.addEventListener("keydown", event => {
     if (
       event.key === "Enter" &&
